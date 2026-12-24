@@ -1,8 +1,8 @@
-
 package com.exam.onlineexam.controller;
 
 import com.exam.onlineexam.entity.StudentAnswer;
 import com.exam.onlineexam.dto.AnswerReviewResponse;
+import com.exam.onlineexam.dto.StudentAnswerResponse;
 import com.exam.onlineexam.service.StudentAnswerService;
 
 import org.springframework.http.HttpStatus;
@@ -22,34 +22,50 @@ public class StudentAnswerController {
         this.answerService = answerService;
     }
 
-    // Save or update student answer
     @PostMapping("/save")
-    public ResponseEntity<StudentAnswer> saveAnswer(
+    public ResponseEntity<StudentAnswerResponse> saveAnswer(
             @RequestParam Long attemptId,
             @RequestParam Long questionId,
             @RequestParam Long optionId) {
 
         StudentAnswer answer = answerService.saveAnswer(
-                attemptId, questionId, optionId);
+                attemptId, questionId, optionId
+        );
 
-        return new ResponseEntity<>(answer, HttpStatus.CREATED);
+        StudentAnswerResponse response = new StudentAnswerResponse(
+                answer.getQuestion().getId(),
+                answer.getSelectedOption() == null
+                        ? null
+                        : answer.getSelectedOption().getId()
+        );
+
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    // Get all answers for an attempt
     @GetMapping("/attempt/{attemptId}")
-    public ResponseEntity<List<StudentAnswer>> getAnswersByAttempt(
+    public ResponseEntity<List<StudentAnswerResponse>> getAnswersByAttempt(
             @PathVariable Long attemptId) {
 
-        return ResponseEntity.ok(
-                answerService.getAnswersByAttempt(attemptId));
+        List<StudentAnswerResponse> responses =
+                answerService.getAnswersByAttempt(attemptId)
+                        .stream()
+                        .map(answer -> new StudentAnswerResponse(
+                                answer.getQuestion().getId(),
+                                answer.getSelectedOption() == null
+                                        ? null
+                                        : answer.getSelectedOption().getId()
+                        ))
+                        .toList();
+
+        return ResponseEntity.ok(responses);
     }
 
-    // Review answers after exam submission
     @GetMapping("/review/{attemptId}")
     public ResponseEntity<List<AnswerReviewResponse>> reviewAnswers(
             @PathVariable Long attemptId) {
 
         return ResponseEntity.ok(
-                answerService.reviewAnswers(attemptId));
+                answerService.reviewAnswers(attemptId)
+        );
     }
 }

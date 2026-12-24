@@ -2,6 +2,7 @@
 package com.exam.onlineexam.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 @Table(name = "options")
@@ -17,6 +18,7 @@ public class Option {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String optionText;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false)
     private boolean correctAnswer;
 

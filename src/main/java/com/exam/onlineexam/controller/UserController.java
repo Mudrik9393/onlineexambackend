@@ -4,6 +4,7 @@ package com.exam.onlineexam.controller;
 import com.exam.onlineexam.entity.User;
 import com.exam.onlineexam.service.UserService;
 import com.exam.onlineexam.dto.UserResponse;
+import com.exam.onlineexam.dto.ChangePasswordRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +29,6 @@ public class UserController {
 
         User savedUser = userService.registerStudent(user);
 
-        // Never return the password to the client
         savedUser.setPassword(null);
 
         return new ResponseEntity<>(savedUser, HttpStatus.CREATED);
@@ -41,5 +41,15 @@ public class UserController {
         List<UserResponse> students = userService.getAllStudents();
 
         return ResponseEntity.ok(students);
+    }
+
+    // Change Password
+    @PutMapping("/change-password")
+    public ResponseEntity<String> changePassword(
+            @RequestBody ChangePasswordRequest request) {
+
+        userService.changePassword(request);
+
+        return ResponseEntity.ok("Password changed successfully");
     }
 }
