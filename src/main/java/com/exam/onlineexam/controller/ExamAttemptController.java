@@ -138,4 +138,16 @@ public class ExamAttemptController {
 
         return ResponseEntity.ok(convertToDTO(attempt));
     }
+
+    // Get results and ranking by exam
+@GetMapping("/results/exam/{examId}")
+public ResponseEntity<List<com.exam.onlineexam.dto.ResultResponse>> getResultsByExam(
+        @PathVariable Long examId) {
+
+    List<com.exam.onlineexam.dto.ResultResponse> results =
+            attemptService.getResultsByExam(examId);
+
+    return ResponseEntity.ok(results);
+}
+
 }

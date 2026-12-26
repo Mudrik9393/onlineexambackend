@@ -1,6 +1,7 @@
 
 package com.exam.onlineexam.service;
 
+import com.exam.onlineexam.dto.ResultResponse;
 import com.exam.onlineexam.entity.Exam;
 import com.exam.onlineexam.entity.ExamAttempt;
 import com.exam.onlineexam.entity.User;
@@ -20,6 +21,8 @@ import java.time.LocalDateTime;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
 
 @Service
 public class ExamAttemptService {
@@ -173,19 +176,16 @@ public class ExamAttemptService {
             deadline = attempt.getExam().getEndTime();
         }
 
-        // Get all questions for this exam
         List<Question> questions =
                 questionRepository.findByExamId(
                         attempt.getExam().getId());
 
-        // Get student's saved answers
         List<StudentAnswer> answers =
                 answerRepository.findByExamAttemptId(attemptId);
 
         int score = 0;
         int totalMarks = 0;
 
-        // Calculate total marks from all questions
         for (Question question : questions) {
 
             int questionMarks = question.getMarks() == null
@@ -194,7 +194,6 @@ public class ExamAttemptService {
             totalMarks += questionMarks;
         }
 
-        // Calculate marks for correct answers
         for (StudentAnswer answer : answers) {
 
             if (answer.getSelectedOption() != null &&
@@ -242,5 +241,65 @@ public class ExamAttemptService {
         return attemptRepository.findById(id)
                 .orElseThrow(() ->
                         new RuntimeException("Exam attempt not found"));
+    }
+
+    // Get results and ranking for a specific exam
+    public List<ResultResponse> getResultsByExam(Long examId) {
+
+        List<ExamAttempt> attempts =
+                attemptRepository.findByExamId(examId);
+
+        List<ExamAttempt> completedAttempts = attempts.stream()
+                .filter(a -> "COMPLETED".equals(a.getStatus()))
+                .filter(a -> a.getTotalMarks() != null && a.getTotalMarks() > 0)
+                .sorted(Comparator.comparing(
+                        ExamAttempt::getScore,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                ))
+                .toList();
+
+        List<ResultResponse> results = new ArrayList<>();
+
+        int rank = 0;
+        Integer previousScore = null;
+
+        for (ExamAttempt attempt : completedAttempts) {
+
+            int score = attempt.getScore() == null
+                    ? 0 : attempt.getScore();
+
+            int totalMarks = attempt.getTotalMarks();
+
+            if (previousScore == null || !previousScore.equals(score)) {
+                rank++;
+            }
+
+            previousScore = score;
+
+            double percentage =
+                    (score * 100.0) / totalMarks;
+
+            String result =
+                    percentage >= 50.0 ? "PASS" : "FAIL";
+
+            String studentName =
+                    attempt.getStudent().getUsername();
+
+            results.add(new ResultResponse(
+                    attempt.getId(),
+                    attempt.getStudent().getId(),
+                    studentName,
+                    attempt.getExam().getId(),
+                    attempt.getExam().getExamTitle(),
+                    score,
+                    totalMarks,
+                    Math.round(percentage * 100.0) / 100.0,
+                    result,
+                    attempt.getStatus(),
+                    rank
+            ));
+        }
+
+        return results;
     }
 }
