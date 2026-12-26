@@ -18,10 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.Duration;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
 public class ExamAttemptService {
+
+    private static final ZoneId TANZANIA_ZONE =
+            ZoneId.of("Africa/Dar_es_Salaam");
 
     private final ExamAttemptRepository attemptRepository;
     private final UserRepository userRepository;
@@ -59,7 +63,7 @@ public class ExamAttemptService {
                 .orElseThrow(() ->
                         new RuntimeException("Exam not found"));
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(TANZANIA_ZONE);
 
         if (exam.getStartTime() != null &&
                 now.isBefore(exam.getStartTime())) {
@@ -133,7 +137,7 @@ public class ExamAttemptService {
             deadline = attempt.getExam().getEndTime();
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(TANZANIA_ZONE);
 
         long remainingSeconds =
                 Duration.between(now, deadline).getSeconds();
@@ -159,7 +163,7 @@ public class ExamAttemptService {
                     "This exam cannot be submitted");
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(TANZANIA_ZONE);
 
         LocalDateTime deadline = attempt.getStartTime()
                 .plusMinutes(attempt.getExam().getDurationMinutes());
